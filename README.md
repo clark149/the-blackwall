@@ -7,9 +7,9 @@ Play it in your browser: https://github.io
 How to Play
 - Goal: Match the 3 target hex codes in the 4x4 matrix before the 12-second trace timer hits zero.
 - Controls:
-  - `W A S D` or `Arrow Keys` — Move the cursor (starts the trace timer immediately)
+  - `W A S D` or `Arrow Keys` — Move the cursor
   - `Space`, `Enter`, or `Left Click` — Select and upload the highlighted hex code
-  - `R` or `[ REBOOT SYSTEM ]` — Reset the matrix and timer
+  - `R` or `[ REBOOT SYSTEM ]` — Reset the game and timer
 
 Built With
 - HTML
