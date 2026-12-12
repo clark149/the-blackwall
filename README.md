@@ -1,5 +1,5 @@
 # the-blackwall
-A cyberpunk WebOS and Breach Protocol hacking mini-game built with HTML, CSS, JavaScript, and the Web Audio API.
+A cyberpunk WebOS and Breach Protocol hacking mini-game
 
 Live Demo
 Play it in your browser: https://github.io
@@ -12,6 +12,9 @@ How to Play
   - `R` or `[ REBOOT SYSTEM ]` — Reset the matrix and timer
 
 Built With
-- HTML5
-- CSS3
-- Vanilla JavaScript & Web Audio API
+- HTML
+- CSS
+- Vanilla JavaScript
+- Web Audio API
+
+dude i swear this isnt even ai generated man
