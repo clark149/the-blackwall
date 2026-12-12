@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>THE BLACKWALL</title>
+<style>
+  * { box-sizing: border-box; user-select: none; font-family: 'Courier New', monospace; }
+  body { margin: 0; height: 100vh; background: #07070c; color: #ff003c; overflow: hidden; }
+  .desktop { padding: 20px; }
+  .icon { width: 90px; text-align: center; cursor: pointer; padding: 8px; color: #00f3ff; font-size: 12px; }
+  .icon:hover { background: rgba(0,243,255,0.1); outline: 1px solid #00f3ff; }
+  .icon-box { width: 42px; height: 42px; margin: 0 auto 6px; border: 2px solid #ff003c; display: grid; place-items: center; font-weight: bold; }
+  .taskbar { position: fixed; bottom: 0; width: 100%; height: 34px; background: #0d0d16; border-top: 2px solid #ff003c; display: flex; justify-content: space-between; align-items: center; padding: 0 14px; font-size: 13px; }
+  .window { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 300px; background: #0b0b12; border: 2px solid #ff003c; box-shadow: 0 0 25px rgba(255,0,60,0.35); }
+  .titlebar { background: #ff003c; color: #07070c; padding: 6px 10px; font-weight: bold; display: flex; justify-content: space-between; cursor: move; font-size: 13px; }
+  .close-btn { cursor: pointer; background: #07070c; color: #ff003c; border: none; padding: 0 6px; font-weight: bold; }
+  .content { padding: 12px; }
+  .hud { display: flex; justify-content: space-between; margin-bottom: 8px; color: #00f3ff; font-size: 14px; }
+  .seq-box { border: 1px solid #00f3ff; padding: 6px; margin-bottom: 10px; text-align: center; background: rgba(0,243,255,0.05); min-height: 54px; }
+  .code { display: inline-block; padding: 3px 8px; margin: 0 3px; border: 1px solid #ff003c; color: #fff; font-size: 15px; }
+  .code.done { background: #00ff66; color: #000; border-color: #00ff66; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .cell { background: #13131f; border: 1px solid #ff003c; color: #ff003c; padding: 12px 0; font-size: 16px; cursor: pointer; }
+  .cell.sel, .cell:hover { background: #00f3ff; color: #07070c; border-color: #fff; box-shadow: 0 0 10px #00f3ff; font-weight: bold; }
+  #status { margin-top: 10px; text-align: center; min-height: 16px; font-size: 12px; font-weight: bold; }
+  .hint { text-align: center; font-size: 10px; color: #888; margin-top: 4px; }
+  .restart { width: 100%; margin-top: 8px; padding: 6px; background: transparent; border: 1px solid #00f3ff; color: #00f3ff; font-size: 12px; cursor: pointer; }
+  .restart:hover { background: #00f3ff; color: #000; }
+</style>
+</head>
+<body>
+
+<div class="desktop">
+  <div class="icon" onclick="document.getElementById('win').style.display='block'; sfx(900)">
+    <div class="icon-box">[BW]</div>
+    BREACH.exe
+  </div>
+</div>
+
+<div class="window" id="win">
+  <div class="titlebar" id="bar">
+    <span>// BLACKWALL :: BREACH.exe</span>
+    <button class="close-btn" onclick="document.getElementById('win').style.display='none'; sfx(500)">X</button>
+  </div>
+  <div class="content">
+    <div class="hud">
+      <span>SCORE: <b id="sc">0</b></span>
+      <span>TRACE: <b id="tm">12.0</b>s</span>
+    </div>
+    <div class="seq-box">
+      <div style="font-size:11px;color:#00f3ff;margin-bottom:4px">TARGET DAEMON:</div>
+      <div id="seq"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div id="status">MOVE OR CLICK TO INITIATE BREACH</div>
+    <div class="hint">[WASD/ARROWS] MOVE &bull; [SPACE] HACK &bull; [R] REBOOT</div>
+    <button class="restart" onclick="sfx(600); init()">[ REBOOT SYSTEM ]</button>
+  </div>
+</div>
+
+<div class="taskbar">
+  <span>SYS://BLACKWALL_OS</span>
+  <span style="color:#00f3ff">NET: ROGUE</span>
+</div>
+
+<script>
+  const HEX = new Array('1C', '55', 'BD', 'E9', '7A', 'FF');
+  let audioCtx = null;
+  let cells = new Array();
+  let target = new Array();
+  let step = 0;
+  let score = 0;
+  let time = 12.0;
+  let timer = null;
+  let active = false;
+  let over = false;
+  let cur = 0;
+
+  function sfx(freq, type, dur) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type || 'triangle';
+      o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(type === 'sawtooth' ? 70 : 120, audioCtx.currentTime + (dur || 0.04));
+      g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.04));
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start();
+      o.stop(ctxTime(dur));
+    } catch (e) {}
+  }
+
+  function ctxTime(dur) {
+    return audioCtx.currentTime + (dur || 0.04);
+  }
+
+  function warn() {
+    sfx(140, 'sawtooth', 0.12);
+    setTimeout(function() { sfx(120, 'sawtooth', 0.14); }, 140);
+  }
+
+  function randHex() {
+    const r = Math.floor(Math.random() * 6);
+    return HEX.slice(r, r + 1).toString();
+  }
+
+  function startTimer() {
+    if (active || over) return;
+    active = true;
+    const st = document.getElementById('status');
+    st.innerText = 'BREACHING SUBNET...';
+    st.style.color = '#fcee0a';
+    timer = setInterval(function() {
+      time -= 0.1;
+      document.getElementById('tm').innerText = Math.max(0, time).toFixed(1);
+      if (time <= 0) {
+        warn();
+        end(false, 'TRACE COMPLETE // LOCKOUT');
+      }
+    }, 100);
+  }
+
+  function init() {
+    clearInterval(timer);
+    active = false;
+    over = false;
+    step = 0;
+    time = 12.0;
+    cur = 0;
+    document.getElementById('tm').innerText = '12.0';
+    const st = document.getElementById('status');
+    st.innerText = 'MOVE OR CLICK TO INITIATE BREACH';
+    st.style.color = '#00f3ff';
+
+    cells = new Array();
+    for (let i = 0; i < 16; i++) {
+      cells.push(randHex());
+    }
+    target = new Array();
+    for (let j = 0; j < 3; j++) {
+      const idx = Math.floor(Math.random() * 16);
+      target.push(cells.slice(idx, idx + 1).toString());
+    }
+    render();
+  }
+
+  function render() {
+    let seqHtml = '';
+    for (let i = 0; i < target.length; i++) {
+      const val = target.slice(i, i + 1).toString();
+      const cls = i < step ? 'code done' : 'code';
+      seqHtml += '<span class="' + cls + '">' + val + '</span>';
+    }
+    document.getElementById('seq').innerHTML = seqHtml;
+
+    let gridHtml = '';
+    for (let i = 0; i < cells.length; i++) {
+      const val = cells.slice(i, i + 1).toString();
+      const cls = i === cur ? 'cell sel' : 'cell';
+      gridHtml += '<button class="' + cls + '" onclick="cur=' + i + '; pick(' + i + ')">' + val + '</button>';
+    }
+    document.getElementById('grid').innerHTML = gridHtml;
+  }
+
+  function pick(i) {
+    if (over) return;
+    startTimer();
+    const picked = cells.slice(i, i + 1).toString();
+    const needed = target.slice(step, step + 1).toString();
+    if (picked === needed) {
+      sfx(1100);
+      step++;
+      cells.splice(i, 1, randHex());
+      render();
+      if (step === 3) {
+        sfx(880, 'sine', 0.15);
+        score += 100;
+        document.getElementById('sc').innerText = score;
+        end(true, 'BREACHED // +100 CREDITS');
+      }
+    } else {
+      warn();
+      end(false, 'WRONG HEX // ICE COUNTERATTACK');
+    }
+  }
+
+  function end(ok, msg) {
+    clearInterval(timer);
+    over = true;
+    const st = document.getElementById('status');
+    st.innerText = msg;
+    st.style.color = ok ? '#00ff66' : '#ff003c';
+  }
+
+  document.onkeydown = function(e) {
+    const winEl = document.getElementById('win');
+    if (winEl.style.display === 'none') return;
+    const k = e.key.toLowerCase();
+    const r = Math.floor(cur / 4);
+    const c = cur % 4;
+    if (k === 'w' || e.key === 'ArrowUp') {
+      if (!over) startTimer();
+      cur = ((r + 3) % 4) * 4 + c;
+      sfx(750);
+      render();
+    } else if (k === 's' || e.key === 'ArrowDown') {
+      if (!over) startTimer();
+      cur = ((r + 1) % 4) * 4 + c;
+      sfx(750);
+      render();
+    } else if (k === 'a' || e.key === 'ArrowLeft') {
+      if (!over) startTimer();
+      cur = r * 4 + ((c + 3) % 4);
+      sfx(750);
+      render();
+    } else if (k === 'd' || e.key === 'ArrowRight') {
+      if (!over) startTimer();
+      cur = r * 4 + ((c + 1) % 4);
+      sfx(750);
+      render();
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      pick(cur);
+    } else if (k === 'r') {
+      sfx(600);
+      init();
+    }
+  };
+
+  let drag = false, ox = 0, oy = 0;
+  const winEl = document.getElementById('win');
+  document.getElementById('bar').onmousedown = function(e) {
+    const r = winEl.getBoundingClientRect();
+    winEl.style.transform = 'none';
+    winEl.style.left = r.left + 'px';
+    winEl.style.top = r.top + 'px';
+    drag = true;
+    ox = e.clientX - r.left;
+    oy = e.clientY - r.top;
+  };
+  document.onmousemove = function(e) {
+    if (drag) {
+      winEl.style.left = (e.clientX - ox) + 'px';
+      winEl.style.top = (e.clientY - oy) + 'px';
+    }
+  };
+  document.onmouseup = function() { drag = false; };
+
+  init();
+</script>
+</body>
+</html>
