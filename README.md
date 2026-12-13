@@ -2,7 +2,7 @@
 A cyberpunk WebOS and Breach Protocol hacking mini-game
 
 Live Demo
-Play it in your browser: file:///C:/Users/Gabriel_Bee/OneDrive/Desktop/the-blackwall/index.html
+Play it in your browser: 
 
 How to Play
 - Goal: Match the 3 target hex codes in the 4x4 matrix before the 12-second trace timer hits zero.
@@ -16,5 +16,3 @@ Built With
 - CSS
 - Vanilla JavaScript
 - Web Audio API
-
-dude i swear this isnt even ai generated man
