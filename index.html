@@ -1,256 +1,101 @@
+<!-- === PART 1 OF 3 === -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>THE BLACKWALL</title>
 <style>
-  * { box-sizing: border-box; user-select: none; font-family: 'Courier New', monospace; }
-  body { margin: 0; height: 100vh; background: #07070c; color: #ff003c; overflow: hidden; }
-  .desktop { padding: 20px; }
-  .icon { width: 90px; text-align: center; cursor: pointer; padding: 8px; color: #00f3ff; font-size: 12px; }
-  .icon:hover { background: rgba(0,243,255,0.1); outline: 1px solid #00f3ff; }
-  .icon-box { width: 42px; height: 42px; margin: 0 auto 6px; border: 2px solid #ff003c; display: grid; place-items: center; font-weight: bold; }
-  .taskbar { position: fixed; bottom: 0; width: 100%; height: 34px; background: #0d0d16; border-top: 2px solid #ff003c; display: flex; justify-content: space-between; align-items: center; padding: 0 14px; font-size: 13px; }
-  .window { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 300px; background: #0b0b12; border: 2px solid #ff003c; box-shadow: 0 0 25px rgba(255,0,60,0.35); }
-  .titlebar { background: #ff003c; color: #07070c; padding: 6px 10px; font-weight: bold; display: flex; justify-content: space-between; cursor: move; font-size: 13px; }
-  .close-btn { cursor: pointer; background: #07070c; color: #ff003c; border: none; padding: 0 6px; font-weight: bold; }
-  .content { padding: 12px; }
-  .hud { display: flex; justify-content: space-between; margin-bottom: 8px; color: #00f3ff; font-size: 14px; }
-  .seq-box { border: 1px solid #00f3ff; padding: 6px; margin-bottom: 10px; text-align: center; background: rgba(0,243,255,0.05); min-height: 54px; }
-  .code { display: inline-block; padding: 3px 8px; margin: 0 3px; border: 1px solid #ff003c; color: #fff; font-size: 15px; }
-  .code.done { background: #00ff66; color: #000; border-color: #00ff66; }
-  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .cell { background: #13131f; border: 1px solid #ff003c; color: #ff003c; padding: 12px 0; font-size: 16px; cursor: pointer; }
-  .cell.sel, .cell:hover { background: #00f3ff; color: #07070c; border-color: #fff; box-shadow: 0 0 10px #00f3ff; font-weight: bold; }
-  #status { margin-top: 10px; text-align: center; min-height: 16px; font-size: 12px; font-weight: bold; }
-  .hint { text-align: center; font-size: 10px; color: #888; margin-top: 4px; }
-  .restart { width: 100%; margin-top: 8px; padding: 6px; background: transparent; border: 1px solid #00f3ff; color: #00f3ff; font-size: 12px; cursor: pointer; }
-  .restart:hover { background: #00f3ff; color: #000; }
+  *{box-sizing:border-box;user-select:none;font-family:'Courier New',monospace}
+  body{margin:0;height:100vh;background:#07070c;color:#ff003c;overflow:hidden}
+  @keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-8px,6px)}50%{transform:translate(8px,-6px)}75%{transform:translate(-6px,-4px)}}
+  body.shaking{animation:shake .2s}
+  #bg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.45}
+  .scan{position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
+  .desk{position:relative;z-index:2;padding:20px;display:flex;flex-direction:column;gap:12px;width:120px}
+  .ico{width:96px;text-align:center;cursor:pointer;padding:8px;color:#00f3ff;font-size:11px;background:rgba(7,7,12,.75)}
+  .ico:hover{background:rgba(0,243,255,.15);outline:1px solid #00f3ff}
+  .ico.locked{opacity:.5;filter:grayscale(.7)}
+  @keyframes pulse{0%,100%{box-shadow:0 0 8px #fcee0a;outline:2px solid #fcee0a}50%{box-shadow:0 0 26px #fcee0a;outline:2px solid #fff}}
+  .ico.hl{animation:pulse .8s infinite;background:rgba(252,238,10,.2);color:#fcee0a;font-weight:bold}
+  .box{width:40px;height:40px;margin:0 auto 6px;border:2px solid #ff003c;display:grid;place-items:center;font-weight:bold}
+  .bar{position:fixed;bottom:0;width:100%;height:34px;z-index:5;background:#0d0d16;border-top:2px solid #ff003c;display:flex;justify-content:space-between;align-items:center;padding:0 14px;font-size:13px}
+  .bgm{background:#13131f;border:1px solid #00f3ff;color:#00f3ff;padding:2px 8px;font-size:12px;cursor:pointer;margin-right:10px}
+  .bgm.on{background:#00ff66;color:#000;border-color:#00ff66;font-weight:bold}
+  .win{position:absolute;z-index:3;top:50%;left:36%;transform:translate(-50%,-50%);width:440px;background:rgba(11,11,18,.97);border:2px solid #ff003c;box-shadow:0 0 30px rgba(255,0,60,.4);transition:left .1s,top .1s}
+  .win.stun{border-color:#fcee0a;box-shadow:0 0 35px rgba(255,0,60,.9)}
+  .win.stun .c{opacity:.45;cursor:not-allowed}
+  .tb{background:#ff003c;color:#07070c;padding:8px 12px;font-weight:bold;display:flex;justify-content:space-between;cursor:move;font-size:14px}
+  .xb{cursor:pointer;background:#07070c;color:#ff003c;border:none;padding:0 7px;font-weight:bold}
+  .ct{padding:14px}.hud{display:flex;justify-content:space-between;margin-bottom:12px;color:#00f3ff;font-size:16px}
+  .sb{border:1px solid #00f3ff;padding:10px;margin-bottom:14px;text-align:center;background:rgba(0,243,255,.06);min-height:70px}
+  .cd{display:inline-block;padding:4px 9px;margin:0 3px;border:1px solid #ff003c;color:#fff;font-size:18px;font-weight:bold}
+  .cd.ok{background:#00ff66;color:#000;border-color:#00ff66}
+  .gr{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+  .c{background:#13131f;border:1px solid #ff003c;color:#ff003c;padding:18px 0;font-size:21px;cursor:pointer}
+  .c.v{background:#2b0010;border-color:#fcee0a;color:#fcee0a;font-weight:bold}
+  .c.s,.c:hover{background:#00f3ff;color:#07070c;border-color:#fff;box-shadow:0 0 12px #00f3ff;font-weight:bold}
+  #st{margin-top:12px;text-align:center;min-height:20px;font-size:13px;font-weight:bold}
+  .ht{text-align:center;font-size:11px;color:#888;margin-top:6px}
+  .rb{width:100%;margin-top:10px;padding:8px;background:transparent;border:1px solid #00f3ff;color:#00f3ff;font-size:13px;cursor:pointer}
+  .rb:hover{background:#00f3ff;color:#000}
+  #tLog{height:140px;overflow-y:auto;font-size:12px;color:#00ff66;border:1px solid #00f3ff;padding:8px;margin-bottom:8px;background:#07070c;user-select:text}
+  #tIn{width:100%;background:#13131f;border:1px solid #ff003c;color:#fff;padding:7px;font-size:12px;outline:none;user-select:text}
+  .ub,.lb{width:100%;text-align:left;background:#13131f;border:1px solid #00ff66;color:#00ff66;padding:7px 9px;margin-bottom:7px;cursor:pointer;font-size:12px}
+  .ub:hover{background:#00ff66;color:#000}.lb{border-color:#fcee0a;color:#fcee0a}.lb:hover{background:#fcee0a;color:#000}
+  #lTxt{font-size:12px;color:#e0ffff;border:1px solid #555;padding:8px;min-height:60px;background:#07070c;user-select:text}
+  #endSc{display:none;position:fixed;inset:0;z-index:20;background:rgba(7,7,12,.94);place-items:center;text-align:center}
 </style>
 </head>
 <body>
-
-<div class="desktop">
-  <div class="icon" onclick="document.getElementById('win').style.display='block'; sfx(900)">
-    <div class="icon-box">[BW]</div>
-    BREACH.exe
-  </div>
+<canvas id="bg"></canvas><div class="scan"></div>
+<div class="desk">
+  <div class="ico" onclick="win.style.display='block';sfx(900)"><div class="box">[BW]</div>BREACH.exe</div>
+  <div class="ico locked" id="iT" onclick="openA('tWin',3)"><div class="box" style="border-color:#00f3ff;color:#00f3ff">&gt;_</div><span id="lT">LOCKED [3]</span></div>
+  <div class="ico locked" id="iS" onclick="openA('sWin',5)"><div class="box" style="border-color:#00ff66;color:#00ff66">[+]</div><span id="lS">LOCKED [5]</span></div>
+  <div class="ico locked" id="iL" onclick="openA('lWin',8)"><div class="box" style="border-color:#fcee0a;color:#fcee0a">[!]</div><span id="lL">LOCKED [8]</span></div>
 </div>
-
-<div class="window" id="win">
-  <div class="titlebar" id="bar">
-    <span>// BLACKWALL :: BREACH.exe</span>
-    <button class="close-btn" onclick="document.getElementById('win').style.display='none'; sfx(500)">X</button>
-  </div>
-  <div class="content">
-    <div class="hud">
-      <span>SCORE: <b id="sc">0</b></span>
-      <span>TRACE: <b id="tm">12.0</b>s</span>
-    </div>
-    <div class="seq-box">
-      <div style="font-size:11px;color:#00f3ff;margin-bottom:4px">TARGET DAEMON:</div>
-      <div id="seq"></div>
-    </div>
-    <div class="grid" id="grid"></div>
-    <div id="status">MOVE OR CLICK TO INITIATE BREACH</div>
-    <div class="hint">[WASD/ARROWS] MOVE &bull; [SPACE] HACK &bull; [R] REBOOT</div>
-    <button class="restart" onclick="sfx(600); init()">[ REBOOT SYSTEM ]</button>
-  </div>
+<!-- === PART 2 OF 3 === -->
+<div class="win" id="win">
+  <div class="tb" id="b1"><span>// BLACKWALL :: BREACH.exe</span><button class="xb" onclick="win.style.display='none';sfx(500)">X</button></div>
+  <div class="ct"><div class="hud"><span>CREDITS: <b id="sc">0</b></span><span>SOLVES: <b id="sv">0</b></span><span>TRACE: <b id="tm">12.0</b>s</span></div>
+  <div class="sb"><div style="font-size:12px;color:#00f3ff;margin-bottom:6px">TARGET DAEMON:</div><div id="seq"></div></div>
+  <div class="gr" id="gr"></div><div id="st">MOVE OR CLICK TO INITIATE BREACH</div>
+  <div class="ht">[WASD/ARROWS] MOVE &bull; [SPACE] HACK &bull; [R] REBOOT</div><button class="rb" onclick="sfx(600);init()">[ REBOOT SYSTEM ]</button></div>
 </div>
-
-<div class="taskbar">
-  <span>SYS://BLACKWALL_OS</span>
-  <span style="color:#00f3ff">NET: ROGUE</span>
-</div>
-
+<div class="win" id="vWin" style="display:none;z-index:9;top:48%;left:38%;width:310px;border-color:#fcee0a"><div class="tb" style="background:#fcee0a"><span>// WARNING :: ROGUE_ICE</span></div><div class="ct" style="text-align:center"><div style="color:#ff003c;font-weight:bold;margin-bottom:10px">BLACKWALL COUNTER-INTRUSION!</div><button class="rb" style="border-color:#00ff66;color:#00ff66" onclick="sfx(1100);vWin.style.display='none'">[ PURGE INTRUSION ]</button></div></div>
+<div class="win" id="tWin" style="display:none;top:27%;left:76%;width:330px;border-color:#00f3ff"><div class="tb" id="b2" style="background:#00f3ff"><span>// NETRUNNER_TERM</span><button class="xb" style="color:#00f3ff" onclick="tWin.style.display='none';sfx(500)">X</button></div><div class="ct"><div id="tLog">&gt; BLACKWALL_OS ONLINE.<br>&gt; TYPE 'help'...</div><input id="tIn" placeholder="help, bgm, stats, clear..."></div></div>
+<div class="win" id="sWin" style="display:none;top:55%;left:54%;width:340px;border-color:#00ff66"><div class="tb" id="b3" style="background:#00ff66"><span>// CYBERWARE</span><button class="xb" style="color:#00ff66" onclick="sWin.style.display='none';sfx(500)">X</button></div><div class="ct"><button class="ub" onclick="buy('time')">[200 CR] CHRONO_CORE (+2s)</button><button class="ub" onclick="buy('pay')">[300 CR] DATA_SIPHON (+50 CR)</button><button class="ub" id="uSh" onclick="buy('sh')">[400 CR] ICE_SHIELD (1 FREE ERR)</button></div></div>
+<div class="win" id="lWin" style="display:none;top:74%;left:76%;width:330px;border-color:#fcee0a"><div class="tb" id="b4" style="background:#fcee0a"><span>// CLASSIFIED</span><button class="xb" style="color:#fcee0a" onclick="lWin.style.display='none';sfx(500)">X</button></div><div class="ct"><button class="lb" onclick="readF('[FILE_01]: ROGUE AI BEYOND SUBNET 9. PREPARE FOR 6-CODE BREACH.')">&gt; BLACKWALL_WARNING.txt</button><button class="lb" onclick="readF('[FILE_02]: TRACE LOCKS IN 12s. CHAIN STREAKS TO SIPHON CREDITS.')">&gt; NETWATCH_PROTOCOL.dat</button><div id="lTxt">SELECT A FILE TO DECRYPT...</div></div></div>
+<div id="endSc"><div><div style="font-size:48px;font-weight:bold;color:#00ff66;text-shadow:0 0 25px #00ff66;margin-bottom:14px">BLACKWALL TRIUMPHED</div><div style="font-size:18px;color:#00f3ff;margin-bottom:22px">SUBNET 9 BREACHED // FINAL CREDITS: <b id="fSc">0</b></div><button class="rb" style="width:240px;font-size:15px" onclick="location.reload()">[ REBOOT SYSTEM ]</button></div></div>
+<div class="bar"><span>SYS://BLACKWALL_OS</span><div><button id="bgmB" class="bgm on" onclick="togBgm()">[BGM: AUTO]</button><span style="color:#00f3ff">NET: ROGUE &bull; <b id="clk">00:00:00</b></span></div></div>
+<!-- === PART 3 OF 3 === -->
 <script>
-  const HEX = new Array('1C', '55', 'BD', 'E9', '7A', 'FF');
-  let audioCtx = null;
-  let cells = new Array();
-  let target = new Array();
-  let step = 0;
-  let score = 0;
-  let time = 12.0;
-  let timer = null;
-  let active = false;
-  let over = false;
-  let cur = 0;
-
-  function sfx(freq, type, dur) {
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const o = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      o.type = type || 'triangle';
-      o.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      o.frequency.exponentialRampToValueAtTime(type === 'sawtooth' ? 70 : 120, audioCtx.currentTime + (dur || 0.04));
-      g.gain.setValueAtTime(0.2, audioCtx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.04));
-      o.connect(g);
-      g.connect(audioCtx.destination);
-      o.start();
-      o.stop(ctxTime(dur));
-    } catch (e) {}
-  }
-
-  function ctxTime(dur) {
-    return audioCtx.currentTime + (dur || 0.04);
-  }
-
-  function warn() {
-    sfx(140, 'sawtooth', 0.12);
-    setTimeout(function() { sfx(120, 'sawtooth', 0.14); }, 140);
-  }
-
-  function randHex() {
-    const r = Math.floor(Math.random() * 6);
-    return HEX.slice(r, r + 1).toString();
-  }
-
-  function startTimer() {
-    if (active || over) return;
-    active = true;
-    const st = document.getElementById('status');
-    st.innerText = 'BREACHING SUBNET...';
-    st.style.color = '#fcee0a';
-    timer = setInterval(function() {
-      time -= 0.1;
-      document.getElementById('tm').innerText = Math.max(0, time).toFixed(1);
-      if (time <= 0) {
-        warn();
-        end(false, 'TRACE COMPLETE // LOCKOUT');
-      }
-    }, 100);
-  }
-
-  function init() {
-    clearInterval(timer);
-    active = false;
-    over = false;
-    step = 0;
-    time = 12.0;
-    cur = 0;
-    document.getElementById('tm').innerText = '12.0';
-    const st = document.getElementById('status');
-    st.innerText = 'MOVE OR CLICK TO INITIATE BREACH';
-    st.style.color = '#00f3ff';
-
-    cells = new Array();
-    for (let i = 0; i < 16; i++) {
-      cells.push(randHex());
-    }
-    target = new Array();
-    for (let j = 0; j < 3; j++) {
-      const idx = Math.floor(Math.random() * 16);
-      target.push(cells.slice(idx, idx + 1).toString());
-    }
-    render();
-  }
-
-  function render() {
-    let seqHtml = '';
-    for (let i = 0; i < target.length; i++) {
-      const val = target.slice(i, i + 1).toString();
-      const cls = i < step ? 'code done' : 'code';
-      seqHtml += '<span class="' + cls + '">' + val + '</span>';
-    }
-    document.getElementById('seq').innerHTML = seqHtml;
-
-    let gridHtml = '';
-    for (let i = 0; i < cells.length; i++) {
-      const val = cells.slice(i, i + 1).toString();
-      const cls = i === cur ? 'cell sel' : 'cell';
-      gridHtml += '<button class="' + cls + '" onclick="cur=' + i + '; pick(' + i + ')">' + val + '</button>';
-    }
-    document.getElementById('grid').innerHTML = gridHtml;
-  }
-
-  function pick(i) {
-    if (over) return;
-    startTimer();
-    const picked = cells.slice(i, i + 1).toString();
-    const needed = target.slice(step, step + 1).toString();
-    if (picked === needed) {
-      sfx(1100);
-      step++;
-      cells.splice(i, 1, randHex());
-      render();
-      if (step === 3) {
-        sfx(880, 'sine', 0.15);
-        score += 100;
-        document.getElementById('sc').innerText = score;
-        end(true, 'BREACHED // +100 CREDITS');
-      }
-    } else {
-      warn();
-      end(false, 'WRONG HEX // ICE COUNTERATTACK');
-    }
-  }
-
-  function end(ok, msg) {
-    clearInterval(timer);
-    over = true;
-    const st = document.getElementById('status');
-    st.innerText = msg;
-    st.style.color = ok ? '#00ff66' : '#ff003c';
-  }
-
-  document.onkeydown = function(e) {
-    const winEl = document.getElementById('win');
-    if (winEl.style.display === 'none') return;
-    const k = e.key.toLowerCase();
-    const r = Math.floor(cur / 4);
-    const c = cur % 4;
-    if (k === 'w' || e.key === 'ArrowUp') {
-      if (!over) startTimer();
-      cur = ((r + 3) % 4) * 4 + c;
-      sfx(750);
-      render();
-    } else if (k === 's' || e.key === 'ArrowDown') {
-      if (!over) startTimer();
-      cur = ((r + 1) % 4) * 4 + c;
-      sfx(750);
-      render();
-    } else if (k === 'a' || e.key === 'ArrowLeft') {
-      if (!over) startTimer();
-      cur = r * 4 + ((c + 3) % 4);
-      sfx(750);
-      render();
-    } else if (k === 'd' || e.key === 'ArrowRight') {
-      if (!over) startTimer();
-      cur = r * 4 + ((c + 1) % 4);
-      sfx(750);
-      render();
-    } else if (e.key === ' ' || e.key === 'Enter') {
-      e.preventDefault();
-      pick(cur);
-    } else if (k === 'r') {
-      sfx(600);
-      init();
-    }
-  };
-
-  let drag = false, ox = 0, oy = 0;
-  const winEl = document.getElementById('win');
-  document.getElementById('bar').onmousedown = function(e) {
-    const r = winEl.getBoundingClientRect();
-    winEl.style.transform = 'none';
-    winEl.style.left = r.left + 'px';
-    winEl.style.top = r.top + 'px';
-    drag = true;
-    ox = e.clientX - r.left;
-    oy = e.clientY - r.top;
-  };
-  document.onmousemove = function(e) {
-    if (drag) {
-      winEl.style.left = (e.clientX - ox) + 'px';
-      winEl.style.top = (e.clientY - oy) + 'px';
-    }
-  };
-  document.onmouseup = function() { drag = false; };
-
-  init();
+const HEX=['1C','55','BD','E9','7A','FF'];let ac=null,bgm=null,bt=0,cells=[],tgt=[],nxt=null,chTmr=null,step=0,sc=0,sv=0,tm=12,tmr=null,act=0,ovr=0,cur=0,stk=0,bst=Number(localStorage.getItem('bw_b')||0),bTm=0,pBn=0,sh=0,bw=0,rd=0,hd=0,mut=0,hij=0,dn=0;
+function boot(){if(!bgm&&!mut&&!dn)togBgm(1)}addEventListener('pointerdown',boot);addEventListener('keydown',boot);
+function stopBgm(){if(bgm){clearInterval(bgm);bgm=null}bgmB.innerText='[BGM: OFF]';bgmB.classList.remove('on')}
+function readF(t){sfx(850);lTxt.innerText=t;iL.classList.remove('hl');if(sv>=8&&!rd){rd=1;bw=1;log('SUBNET 9 UNLOCKED // 6-CODE BLACKWALL BREACH!','#ff003c');init()}}
+function locks(){if(sv>=3){iT.classList.remove('locked');lT.innerText='TERMINAL.exe'}if(sv>=5){iS.classList.remove('locked');lS.innerText='CYBERWARE'}if(sv>=8){iL.classList.remove('locked');lL.innerText='CLASSIFIED';if(!rd)iL.classList.add('hl')}}
+function openA(id,r){if(sv<r){warn();st.innerText='ACCESS DENIED // NEED '+r+' SOLVES';st.style.color='#ff003c';return}document.getElementById(id).style.display='block';sfx(900)}
+function buy(t){if(t==='time'&&sc>=200){sc-=200;bTm+=2;sfx(1200);log('CHRONO_CORE (+2s)','#00ff66')}else if(t==='pay'&&sc>=300){sc-=300;pBn+=50;sfx(1200);log('DATA_SIPHON (+50 CR)','#00ff66')}else if(t==='sh'&&sc>=400&&!sh){sc-=400;sh=1;uSh.innerText='[ACTIVE] ICE_SHIELD';sfx(1200);log('ICE_SHIELD EQUIPPED','#00ff66')}else{warn();log('INSUFFICIENT CREDITS','#ff003c');return}document.getElementById('sc').innerText=sc}
+function togBgm(f){if(dn)return;if(bgm&&!f){stopBgm();mut=1;log('AUDIO: MUTED','#888');return}if(bgm)clearInterval(bgm);mut=0;bt=0;hd=bw;const sp=bw?120:260,bs=bw?[73.42,73.42,146.83,73.42,87.31,87.31,98,110]:[65.41,0,98,0,77.78,0,87.31,0],ar=bw?[587.33,698.46,880,1046.5]:[261.63,311.13,392,466.16];bgm=setInterval(function(){if(dn){stopBgm();return}if(bw&&!hd){togBgm(1);return}const v=bs[bt%8];if(v>0)nt(v,bw?'sawtooth':'sine',bw?.11:.22,bw?.11:.08);if(bt%2===1)nt(ar[(bt>>1)%4],bw?'square':'triangle',.09,bw?.06:.04);bt++},sp);bgmB.innerText=bw?'[BGM: OVERDRIVE]':'[BGM: CHILL]';bgmB.classList.add('on')}
+function nt(f,t,d,v){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.setValueAtTime(f,ac.currentTime);g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const bg=document.getElementById('bg'),bx=bg.getContext('2d');let cols=0,drp=[];function rsz(){bg.width=innerWidth;bg.height=innerHeight;cols=Math.floor(bg.width/22);drp=[];for(let i=0;i<cols;i++)drp.push(Math.floor(Math.random()*-40))}onresize=rsz;rsz();
+setInterval(function(){bx.fillStyle='rgba(7,7,12,.16)';bx.fillRect(0,0,bg.width,bg.height);bx.font='bold 14px Courier New';for(let i=0;i<drp.length;i++){const y=drp[i];bx.fillStyle=Math.random()>.85?'#00f3ff':'rgba(255,0,60,.4)';bx.fillText(HEX[Math.floor(Math.random()*6)],i*22,y*20);drp[i]=(y*20>bg.height&&Math.random()>.975)?0:y+1}clk.innerText=new Date().toTimeString().slice(0,8)},60);
+function log(m,c){tLog.innerHTML+='<div style="color:'+(c||'#00ff66')+'">&gt; '+m+'</div>';tLog.scrollTop=tLog.scrollHeight}
+function sfx(f,t,d){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type=t||'triangle';o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(t==='sawtooth'?70:120,ac.currentTime+(d||.04));g.gain.setValueAtTime(.2,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+(d||.04));o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+(d||.04))}catch(e){}}
+function warn(){sfx(140,'sawtooth',.12);setTimeout(function(){sfx(120,'sawtooth',.14)},140)}
+function rH(){return HEX[Math.floor(Math.random()*6)]}
+function chaos(){if(!bw||ovr)return;for(let i=cells.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)),x=cells[i];cells[i]=cells[j];cells[j]=x}win.style.transform='none';win.style.left=(130+Math.floor(Math.random()*Math.max(50,innerWidth-580)))+'px';win.style.top=(20+Math.floor(Math.random()*Math.max(40,innerHeight-490)))+'px';document.body.classList.remove('shaking');void document.body.offsetWidth;document.body.classList.add('shaking');sfx(320,'sawtooth',.09);rnd()}
+function go(){if(act||ovr)return;act=1;st.innerText=bw?'CHALLENGING THE BLACKWALL...':'BREACHING SUBNET...';st.style.color='#fcee0a';if(bw)chTmr=setInterval(chaos,2800);tmr=setInterval(function(){tm-=.1;document.getElementById('tm').innerText=Math.max(0,tm).toFixed(1);if(bw&&!hij&&tm<=6.5){hij=1;warn();vWin.style.display='block';log('ROGUE_ICE POPUP INTRUSION!','#ff003c')}if(tm<=0){warn();stk=0;log('TRACE LOCKOUT!','#ff003c');end(0,'TRACE COMPLETE // REBOOTING...');win.classList.add('stun');nxt=setTimeout(init,700)}},100)}
+function init(){clearInterval(tmr);clearInterval(chTmr);clearTimeout(nxt);act=0;ovr=0;hij=0;step=0;tm=12+bTm;cur=0;win.classList.remove('stun');vWin.style.display='none';document.getElementById('tm').innerText=tm.toFixed(1);if(sv>=8&&!rd){ovr=1;st.innerText='PAUSED // OPEN CLASSIFIED & READ DOC TO CONTINUE';st.style.color='#fcee0a'}else{st.innerText=bw?'SUBNET 9 // 6-CODE BLACKWALL BREACH':'MOVE OR CLICK TO INITIATE BREACH';st.style.color=bw?'#ff003c':'#00f3ff'}if(bw)b1.firstChild.innerText='// SUBNET_9 :: THE_BLACKWALL';cells=[];for(let i=0;i<16;i++)cells.push(rH());const ln=bw?6:3;tgt=[];for(let j=0;j<ln;j++)tgt.push(cells[Math.floor(Math.random()*16)]);if(bw){let v=0;while(v<3){const r=Math.floor(Math.random()*16);if(cells[r]!=='XX'&&tgt.indexOf(cells[r])===-1){cells[r]='XX';v++}}}rnd()}
+function rnd(){let s='',g='';for(let i=0;i<tgt.length;i++)s+='<span class="'+(i<step?'cd ok':'cd')+'">'+tgt[i]+'</span>';seq.innerHTML=s;for(let i=0;i<cells.length;i++)g+='<button class="'+(cells[i]==='XX'?'c v':'c')+(i===cur?' s':'')+'" onclick="if(!ovr){cur='+i+';pick('+i+')}">'+cells[i]+'</button>';gr.innerHTML=g}
+function pick(i){if(ovr)return;go();if(cells[i]==='XX'){warn();tm=Math.max(.1,tm-1.5);cells[i]=rH();chaos();return}if(cells[i]===tgt[step]){sfx(1100);step++;cells[i]=rH();if(step===tgt.length){rnd();sfx(880,'sine',.15);const g=(bw?200:100)+pBn;sc+=g;stk++;sv++;document.getElementById('sc').innerText=sc;document.getElementById('sv').innerText=sv;if(sc>bst){bst=sc;localStorage.setItem('bw_b',bst)}locks();log('BREACHED (+'+g+') | SOLVES: '+sv,'#00ff66');if(bw){clearInterval(tmr);clearInterval(chTmr);ovr=1;dn=1;stopBgm();fSc.innerText=sc;endSc.style.display='grid';return}end(1,'BREACHED // +'+g+' CREDITS');nxt=setTimeout(init,150)}else{chaos()}}else if(sh){sh=0;sfx(950);uSh.innerText='[400 CR] ICE_SHIELD (1 FREE ERR)';st.innerText='ICE_SHIELD ABSORBED ERROR!';st.style.color='#fcee0a'}else{warn();stk=0;log('WRONG HEX // REBOOTING 0.7s','#ff003c');end(0,'ERR // WRONG HEX (REBOOTING 0.7s)');win.classList.add('stun');nxt=setTimeout(init,700)}}
+function end(o,m){clearInterval(tmr);clearInterval(chTmr);ovr=1;st.innerText=m;st.style.color=o?'#00ff66':'#ff003c'}
+tIn.onkeydown=function(e){if(e.key!=='Enter')return;const c=this.value.trim().toLowerCase();this.value='';sfx(800);if(c==='help')log('CMDS: bgm, stats, streak, hack, clear','#00f3ff');else if(c==='bgm')togBgm();else if(c==='stats')log('CR: '+sc+' | SOLVES: '+sv+' | BEST: '+bst,'#fcee0a');else if(c==='streak')log('STREAK: '+stk+'x','#00ff66');else if(c==='hack'){sc+=10;document.getElementById('sc').innerText=sc;log('+10 CREDITS','#00ff66')}else if(c==='clear')tLog.innerHTML='';else if(c)log('UNKNOWN: '+c,'#ff003c')};
+document.onkeydown=function(e){if(document.activeElement===tIn||win.style.display==='none'||ovr)return;const k=e.key.toLowerCase(),r=Math.floor(cur/4),c=cur%4;if(k==='w'||e.key==='ArrowUp'){go();cur=((r+3)%4)*4+c;sfx(750);rnd()}else if(k==='s'||e.key==='ArrowDown'){go();cur=((r+1)%4)*4+c;sfx(750);rnd()}else if(k==='a'||e.key==='ArrowLeft'){go();cur=r*4+((c+3)%4);sfx(750);rnd()}else if(k==='d'||e.key==='ArrowRight'){go();cur=r*4+((c+1)%4);sfx(750);rnd()}else if(e.key===' '||e.key==='Enter'){e.preventDefault();pick(cur)}else if(k==='r'){sfx(600);init()}};
+function drag(w,b){let d=0,ox=0,oy=0;b.onmousedown=function(e){const r=w.getBoundingClientRect();w.style.transform='none';w.style.left=r.left+'px';w.style.top=r.top+'px';d=1;ox=e.clientX-r.left;oy=e.clientY-r.top};addEventListener('mousemove',function(e){if(d){w.style.left=(e.clientX-ox)+'px';w.style.top=(e.clientY-oy)+'px'}});addEventListener('mouseup',function(){d=0})}
+drag(win,b1);drag(tWin,b2);drag(sWin,b3);drag(lWin,b4);init();
 </script>
 </body>
 </html>
+
